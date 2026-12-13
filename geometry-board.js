@@ -1,294 +1,219 @@
-// geometry-board.js
-// Manages canvas drawing and entity state
+'use strict';
 
-class GeometryBoard {
-  constructor(canvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
-    
-    // Camera state
-    this.camera = {
-      eye: { x: 0, y: 5, z: 10 },
-      target: { x: 0, y: 0, z: 0 },
-      up: { x: 0, y: 1, z: 0 },
-      fovDeg: 45,
-      projection: "perspective"
-    };
+const actorColors = ['#64d7ef','#ff9976','#c9abf8','#7be0b5'];
+const colorOf = i => actorColors[i%actorColors.length];
+const clamp = (value,low,high) => Math.max(low,Math.min(high,value));
+function line(ctx,a,b,color,width=1) {
+  ctx.beginPath();
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+  ctx.strokeStyle=color;
+  ctx.lineWidth=width;
+  ctx.stroke();
+}
+function circle(ctx,p,r,color) {
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,r,0,Math.PI*2);
+  ctx.fillStyle=color;
+  ctx.fill();
+}
+function textAt(ctx,label,p,color,size=20) {
+  ctx.fillStyle=color;
+  ctx.font='bold '+size+'px system-ui, sans-serif';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  ctx.fillText(label,p.x,p.y);
+}
 
-    // Entities on canvas
-    this.entities = [];
-    
-    // Interaction state
-    this.selectedEntity = null;
-    this.isDragging = false;
-    this.dragOffset = { x: 0, y: 0 };
-
-    // Setup event handlers
-    this.setupEvents();
-    
-    // Initial draw
-    this.redraw();
+function drawMannequin(ctx,item,color) {
+  const p = {};
+  for (const [id,joint] of Object.entries(item.joints)) {
+    if (joint) p[id]={x:joint.x*ctx.canvas.width,y:joint.y*ctx.canvas.height};
   }
-
-  setupEvents() {
-    this.canvas.addEventListener('mousedown', (e) => this.onMouseDown(e));
-    this.canvas.addEventListener('mousemove', (e) => this.onMouseMove(e));
-    this.canvas.addEventListener('mouseup', (e) => this.onMouseUp(e));
+  const r = clamp(item.radius*ctx.canvas.height,2,ctx.canvas.width);
+  ctx.lineCap='round';
+  function bone(a,b,weight,tint=color) {
+    if (p[a] && p[b]) line(ctx,p[a],p[b],tint,r*weight);
   }
-
-  getMousePosition(evt) {
-    const rect = this.canvas.getBoundingClientRect();
-    return {
-      x: evt.clientX - rect.left,
-      y: evt.clientY - rect.top
-    };
+  const sides = [-1,1].sort((a,b)=>(item.joints['shoulder'+b]?.depth||0)-(item.joints['shoulder'+a]?.depth||0));
+  for (const i of sides) {
+    bone('hips','knee'+i,.99,color+'dc');
+    bone('knee'+i,'foot'+i,.73,color+'bf');
   }
-
-  // Convert 3D world position to 2D canvas position
-  worldToCanvas(pos) {
-    // Simple orthographic-like projection
-    // Scale factor for visualization
-    const scale = 40;
-    const centerX = this.canvas.width / 2;
-    const centerY = this.canvas.height / 2;
-    
-    return {
-      x: centerX + pos.x * scale,
-      y: centerY - pos.z * scale
-    };
+  bone('chest','hips',1.95);
+  bone('shoulder-1','shoulder1',1.1);
+  for (const i of sides) {
+    bone('shoulder'+i,'elbow'+i,.83,color+'ec');
+    bone('elbow'+i,'hand'+i,.65);
+    if (p['hand'+i]) circle(ctx,p['hand'+i],.34*r,color);
   }
-
-  // Convert canvas position to 3D world position
-  canvasToWorld(canvasPos) {
-    const scale = 40;
-    const centerX = this.canvas.width / 2;
-    const centerY = this.canvas.height / 2;
-    
-    return {
-      x: (canvasPos.x - centerX) / scale,
-      y: 0,
-      z: -(canvasPos.y - centerY) / scale
-    };
-  }
-
-  onMouseDown(evt) {
-    const mousePos = this.getMousePosition(evt);
-    
-    // Check if clicking on an existing entity
-    for (let i = this.entities.length - 1; i >= 0; i--) {
-      const ent = this.entities[i];
-      if (ent.kind === "character") {
-        const canvasPos = this.worldToCanvas(ent.meta.position);
-        const dx = mousePos.x - canvasPos.x;
-        const dy = mousePos.y - canvasPos.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        
-        if (dist < 30) {
-          this.selectedEntity = ent;
-          this.isDragging = true;
-          this.dragOffset = {
-            x: mousePos.x - canvasPos.x,
-            y: mousePos.y - canvasPos.y
-          };
-          this.redraw();
-          return;
-        }
-      }
+  bone('head','chest',.72);
+  if (p.head) {
+    circle(ctx,p.head,r*1.14,'#122639');
+    circle(ctx,p.head,r,color);
+    if (p.nose && item.orientation!=='back view') {
+      circle(ctx,p.nose,r*.18,'#123248');
     }
-  }
-
-  onMouseMove(evt) {
-    if (this.isDragging && this.selectedEntity) {
-      const mousePos = this.getMousePosition(evt);
-      const worldPos = this.canvasToWorld({
-        x: mousePos.x - this.dragOffset.x,
-        y: mousePos.y - this.dragOffset.y
-      });
-      
-      this.selectedEntity.meta.position = worldPos;
-      this.redraw();
-    }
-  }
-
-  onMouseUp(evt) {
-    this.isDragging = false;
-  }
-
-  redraw() {
-    const ctx = this.ctx;
-    const width = this.canvas.width;
-    const height = this.canvas.height;
-
-    // Clear canvas
-    ctx.fillStyle = '#1a1a1a';
-    ctx.fillRect(0, 0, width, height);
-
-    // Draw grid
-    this.drawGrid();
-
-    // Draw entities
-    this.entities.forEach(ent => {
-      if (ent.kind === "character") {
-        this.drawCharacter(ent);
-      } else if (ent.kind === "guide") {
-        this.drawGuide(ent);
-      }
-    });
-
-    // Draw origin
-    ctx.fillStyle = '#ff5555';
-    const origin = this.worldToCanvas({ x: 0, y: 0, z: 0 });
-    ctx.beginPath();
-    ctx.arc(origin.x, origin.y, 4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  drawGrid() {
-    const ctx = this.ctx;
-    const width = this.canvas.width;
-    const height = this.canvas.height;
-    const centerX = width / 2;
-    const centerY = height / 2;
-    const gridSize = 40;
-
-    ctx.strokeStyle = '#2a2a2a';
-    ctx.lineWidth = 1;
-
-    // Vertical lines
-    for (let x = centerX % gridSize; x < width; x += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-
-    // Horizontal lines
-    for (let y = centerY % gridSize; y < height; y += gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-
-    // Axes
-    ctx.strokeStyle = '#444444';
-    ctx.lineWidth = 2;
-    
-    // X axis
-    ctx.beginPath();
-    ctx.moveTo(0, centerY);
-    ctx.lineTo(width, centerY);
-    ctx.stroke();
-
-    // Z axis
-    ctx.beginPath();
-    ctx.moveTo(centerX, 0);
-    ctx.lineTo(centerX, height);
-    ctx.stroke();
-  }
-
-  drawCharacter(ent) {
-    const ctx = this.ctx;
-    const canvasPos = this.worldToCanvas(ent.meta.position);
-    const isSelected = this.selectedEntity === ent;
-
-    // Draw character as a circle with label
-    ctx.strokeStyle = isSelected ? '#ffaa00' : '#4fc3f7';
-    ctx.fillStyle = isSelected ? 'rgba(255,170,0,0.2)' : 'rgba(79,195,247,0.2)';
-    ctx.lineWidth = isSelected ? 3 : 2;
-
-    ctx.beginPath();
-    ctx.arc(canvasPos.x, canvasPos.y, 25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Draw direction indicator
-    const angle = ent.meta.rotation.y * Math.PI / 180;
-    const dirX = Math.sin(angle) * 20;
-    const dirY = -Math.cos(angle) * 20;
-    
-    ctx.beginPath();
-    ctx.moveTo(canvasPos.x, canvasPos.y);
-    ctx.lineTo(canvasPos.x + dirX, canvasPos.y + dirY);
-    ctx.stroke();
-
-    // Draw label
-    ctx.fillStyle = isSelected ? '#ffaa00' : '#4fc3f7';
-    ctx.font = '12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(ent.meta.label, canvasPos.x, canvasPos.y - 35);
-    
-    // Draw position info
-    ctx.fillStyle = '#888';
-    ctx.font = '10px monospace';
-    const posText = `(${ent.meta.position.x.toFixed(1)}, ${ent.meta.position.z.toFixed(1)})`;
-    ctx.fillText(posText, canvasPos.x, canvasPos.y + 45);
-  }
-
-  drawGuide(ent) {
-    const ctx = this.ctx;
-    const p1 = this.worldToCanvas(ent.meta.p1);
-    const p2 = this.worldToCanvas(ent.meta.p2);
-
-    ctx.strokeStyle = '#ff9800';
-    ctx.lineWidth = 1;
-    ctx.setLineDash([5, 5]);
-    
-    ctx.beginPath();
-    ctx.moveTo(p1.x, p1.y);
-    ctx.lineTo(p2.x, p2.y);
-    ctx.stroke();
-    
-    ctx.setLineDash([]);
-  }
-
-  getCanvasState() {
-    return {
-      camera: {
-        eye: { ...this.camera.eye },
-        target: { ...this.camera.target },
-        up: { ...this.camera.up },
-        fovDeg: this.camera.fovDeg,
-        projection: this.camera.projection
-      },
-      entities: this.entities.map(ent => ({
-        id: ent.id,
-        kind: ent.kind,
-        meta: JSON.parse(JSON.stringify(ent.meta))
-      }))
-    };
-  }
-
-  applyCanvasState(state) {
-    this.camera.eye = { ...state.camera.eye };
-    this.camera.target = { ...state.camera.target };
-    this.camera.up = { ...state.camera.up };
-    this.camera.fovDeg = state.camera.fovDeg;
-    this.camera.projection = state.camera.projection;
-
-    this.entities = state.entities.map(e => ({
-      id: e.id,
-      kind: e.kind,
-      meta: JSON.parse(JSON.stringify(e.meta))
-    }));
-
-    this.redraw();
-  }
-
-  setCameraPreset(preset) {
-    if (preset === 'overhead') {
-      this.camera.eye = { x: 0, y: 15, z: 0.1 };
-      this.camera.target = { x: 0, y: 0, z: 0 };
-      this.camera.fovDeg = 60;
-    } else if (preset === 'eyelevel') {
-      this.camera.eye = { x: 0, y: 1.6, z: 8 };
-      this.camera.target = { x: 0, y: 0, z: 0 };
-      this.camera.fovDeg = 45;
-    }
-    
-    this.redraw();
   }
 }
 
-// Export to window
-window.GeometryBoard = GeometryBoard;
+function drawPreview(canvas,geometry,analysis,overlay) {
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width, h=canvas.height;
+  const backdrop=ctx.createLinearGradient(0,0,0,h);
+  backdrop.addColorStop(0,'#162436');
+  backdrop.addColorStop(1,'#415168');
+  ctx.fillStyle=backdrop;
+  ctx.fillRect(0,0,w,h);
+  const frame=analysis.frame;
+  if (!frame) {
+    textAt(ctx,'カメラと注視点を離してください',{x:w/2,y:h/2},'#fff',34);
+    return;
+  }
+  const px = p => p && {x:p.x*w,y:p.y*h};
+  function segment(a,b,color) {
+    // Clip the ground grid against the near plane before perspective division.
+    const depth = p=>dot(minus(p,geometry.camera.eye),frame.forward);
+    const da=depth(a),db=depth(b);
+    const near=nearPlane+.001;
+    if (da<near && db<near) return;
+    const t=(near-da)/(db-da);
+    if (da<near || db<near) {
+      const clip={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),z:a.z+t*(b.z-a.z)};
+      if (da<near) a=clip; else b=clip;
+    }
+    const from=px(frame.project(a)),to=px(frame.project(b));
+    if (from && to) line(ctx,from,to,color,1.7);
+  }
+  const tx=Math.round(geometry.camera.target.x), tz=Math.round(geometry.camera.target.z);
+  for (let i=-18;i<=18;i++) {
+    const color=i%4===0?'#a7bed347':'#b6d6ed22';
+    segment({x:tx+i,y:0,z:tz-18},{x:tx+i,y:0,z:tz+18},color);
+    segment({x:tx-18,y:0,z:tz+i},{x:tx+18,y:0,z:tz+i},color);
+  }
+  const drawList=analysis.actors.map((item,i)=>({item,i})).filter(r=>r.item.visible);
+  drawList.sort((a,b)=>b.item.center.depth-a.item.center.depth || a.item.actor.layer-b.item.actor.layer);
+  for (const {item,i} of drawList) drawMannequin(ctx,item,colorOf(i));
+  if (!overlay) return;
+  for (const ratio of [1/3,2/3]) {
+    line(ctx,{x:w*ratio,y:0},{x:w*ratio,y:h},'#ffffff42',1.6);
+    line(ctx,{x:0,y:h*ratio},{x:w,y:h*ratio},'#ffffff42',1.6);
+  }
+  ctx.setLineDash([12,10]);
+  for (const {p1,p2} of geometry.guides) {
+    if (p1.z===undefined) line(ctx,px(p1),px(p2),'#ffdd88',3);
+    else segment(p1,p2,'#ffdd88');
+  }
+  ctx.setLineDash([]);
+}
+
+class GeometryBoard {
+  constructor(canvas,onSelect,onMove,onCommit) {
+    this.canvas=canvas;
+    this.onSelect=onSelect;
+    this.onMove=onMove;
+    this.onCommit=onCommit;
+    this.drag=null;
+    canvas.onpointerdown=e=>this.start(e);
+    canvas.onpointermove=e=>this.move(e);
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+      if (this.drag && this.drag.pointer===e.pointerId) {
+        this.drag=null;
+        this.onCommit();
+      }
+    };
+  }
+
+  // Keep the transform fixed for an entire gesture, even when dragging the camera.
+  fit(geometry) {
+    this.drag=null;
+    const points=[geometry.camera.eye,geometry.camera.target,...geometry.objects.filter(o=>o.type==='character').map(o=>o.position)];
+    const xs=points.map(p=>p.x),zs=points.map(p=>p.z);
+    const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...zs),bottom=Math.max(...zs);
+    this.scale=Math.min((this.canvas.width-132)/Math.max(9,right-left),(this.canvas.height-112)/Math.max(5,bottom-top));
+    this.cx=this.canvas.width/2-(left+right)*this.scale/2;
+    this.cy=this.canvas.height/2-(top+bottom)*this.scale/2;
+  }
+
+  worldToCanvas(p) {
+    return {x:this.cx+p.x*this.scale,y:this.cy+p.z*this.scale};
+  }
+
+  local(e) {
+    const r=this.canvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*this.canvas.width/r.width,y:(e.clientY-r.top)*this.canvas.height/r.height};
+  }
+
+  start(e) {
+    if (this.drag || e.button!==0) return;
+    const p=this.local(e);
+    const hit=Math.max(27,19*this.canvas.width/this.canvas.clientWidth);
+    const handles=this.handles.map(h=>({...h,d:Math.hypot(h.x-p.x,h.y-p.y)}));
+    const handle=handles.filter(h=>h.d<hit).sort((a,b)=>a.d-b.d || Number(b.key===this.selected)-Number(a.key===this.selected))[0];
+    if (!handle) return;
+    this.onSelect(handle.key);
+    this.drag={pointer:e.pointerId,dx:p.x-handle.x,dy:p.y-handle.y,key:handle.key};
+    this.canvas.setPointerCapture(e.pointerId);
+  }
+
+  move(e) {
+    if (!this.drag || e.pointerId!==this.drag.pointer) return;
+    const p=this.local(e);
+    const x=clamp(p.x-this.drag.dx,29,this.canvas.width-29);
+    const y=clamp(p.y-this.drag.dy,29,this.canvas.height-29);
+    this.onMove(this.drag.key,(x-this.cx)/this.scale,(y-this.cy)/this.scale);
+  }
+
+  draw(geometry,selected) {
+    const ctx=this.canvas.getContext('2d'), w=this.canvas.width, h=this.canvas.height;
+    ctx.fillStyle='#15222f';
+    ctx.fillRect(0,0,w,h);
+    const step=this.scale*Math.max(1,Math.ceil(24/this.scale));
+    for (let x=this.cx%step;x<w;x+=step) line(ctx,{x,y:0},{x,y:h},'#273745',1.7);
+    for (let y=this.cy%step;y<h;y+=step) line(ctx,{x:0,y},{x:w,y},'#273745',1.7);
+    const cam=geometry.camera;
+    const eye=this.worldToCanvas(cam.eye),target=this.worldToCanvas(cam.target);
+    const axis=Math.atan2(target.y-eye.y,target.x-eye.x);
+    const distance=Math.hypot(target.x-eye.x,target.y-eye.y);
+    if (distance>2 && cam.projection==='perspective') {
+      const half=Math.atan(Math.tan(angleRad(cam.fovDeg??45)/2)*aspect);
+      ctx.beginPath();
+      ctx.moveTo(eye.x,eye.y);
+      for (const angle of [axis-half,axis+half]) {
+        const reach=(distance+this.scale*2)/Math.cos(half);
+        ctx.lineTo(eye.x+Math.cos(angle)*reach,eye.y+Math.sin(angle)*reach);
+      }
+      ctx.closePath();
+      ctx.fillStyle='#ffd79714';
+      ctx.fill();
+      ctx.strokeStyle='#ffd79766';
+      ctx.stroke();
+    }
+    ctx.setLineDash([10,8]);
+    line(ctx,eye,target,'#f6d69399',3);
+    for (const g of geometry.guides) {
+      if (g.p1.z!==undefined) line(ctx,this.worldToCanvas(g.p1),this.worldToCanvas(g.p2),'#8dd1b2',3);
+    }
+    ctx.setLineDash([]);
+    this.handles=[];
+    this.selected=selected;
+    const mark=(p,key,label,color,yaw)=>{
+      this.handles.push({...p,key});
+      if (key===selected) circle(ctx,p,30,'#ffffff');
+      circle(ctx,p,26,'#13202d');
+      circle(ctx,p,22,color);
+      if (yaw!==undefined) {
+        const a=angleRad(yaw);
+        line(ctx,{x:p.x+Math.sin(a)*25,y:p.y+Math.cos(a)*25},
+          {x:p.x+Math.sin(a)*42,y:p.y+Math.cos(a)*42},color,6);
+      }
+      textAt(ctx,label,p,'#112638',25);
+    };
+    mark(target,'target','＋','#d2e0ec');
+    mark(eye,'eye','C','#ffd28a');
+    geometry.objects.filter(o=>o.type==='character').forEach((o,i)=>{
+      mark(this.worldToCanvas(o.position),i,String(i+1),colorOf(i),o.rotation.y);
+    });
+  }
+}
+window.GeometryBoard=GeometryBoard;

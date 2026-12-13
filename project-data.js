@@ -34,32 +34,35 @@ window.defaultProject = {
     "id": "world-1",
     "name": "Night City Rooftop",
     "genreTags": ["urban fantasy"],
-    "visualAtmosphereTags": ["night city", "neon lights", "light rain"]
+    "visualAtmosphereTags": ["city skyline"]
   },
   "scenes": [
     {
       "id": "scene-1",
-      "name": "Rooftop showdown",
-      "description": "Hero and masked foe face off on a rain-soaked rooftop skyline.",
+      "name": "屋上の対峙",
+      "description": "雨に濡れた屋上で、主人公と仮面の敵が向き合う。",
       "focusNodeId": "ev-2",
       "narrativeGraph": {
         "nodes": [
-          { 
-            "id": "ev-1", 
-            "type": "Event", 
-            "label": "Hero arrives on rooftop",
+          {
+            "id": "ev-1",
+            "tags": ["rooftop", "night", "light rain"],
+            "type": "Event",
+            "label": "屋上に到着",
             "compositionPreset": "none"
           },
-          { 
-            "id": "ev-2", 
-            "type": "Event", 
-            "label": "Hero confronts enemy",
+          {
+            "id": "ev-2",
+            "tags": ["rooftop", "night", "light rain"],
+            "type": "Event",
+            "label": "敵と対峙",
             "compositionPreset": "face_off"
           },
-          { 
-            "id": "ev-3", 
-            "type": "Outcome", 
-            "label": "First clash of blades",
+          {
+            "id": "ev-3",
+            "tags": ["rooftop", "night", "light rain"],
+            "type": "Outcome",
+            "label": "最初の衝突",
             "compositionPreset": "rush_towards"
           }
         ],
@@ -72,8 +75,8 @@ window.defaultProject = {
         "camera": {
           "id": "cam-1",
           "projection": "perspective",
-          "eye": { "x": 0, "y": 5, "z": 10 },
-          "target": { "x": 0, "y": 0, "z": 0 },
+          "eye": { "x": 0, "y": 3.3, "z": 5 },
+          "target": { "x": 0, "y": 0.9, "z": 0 },
           "up": { "x": 0, "y": 1, "z": 0 },
           "fovDeg": 45
         },
@@ -117,27 +120,30 @@ window.defaultProject = {
     },
     {
       "id": "scene-2",
-      "name": "Alley pursuit",
-      "description": "High-speed chase through neon alleys toward a fire escape corner.",
+      "name": "路地の追跡",
+      "description": "ネオンが照らす路地を抜け、非常階段まで追いかける。",
       "focusNodeId": "ev-5",
       "narrativeGraph": {
         "nodes": [
           {
             "id": "ev-4",
+            "tags": ["neon alley", "night"],
             "type": "Event",
-            "label": "Hero spots the masked enemy escaping",
+            "label": "敵を発見",
             "compositionPreset": "rush_towards"
           },
           {
             "id": "ev-5",
+            "tags": ["neon alley", "night"],
             "type": "Event",
-            "label": "Dash through neon alleys",
+            "label": "路地を疾走",
             "compositionPreset": "hero_walkaway"
           },
           {
             "id": "ev-6",
+            "tags": ["neon alley", "night"],
             "type": "Outcome",
-            "label": "Enemy cornered near fire escape",
+            "label": "非常階段の前",
             "compositionPreset": "face_off"
           }
         ],
@@ -160,7 +166,7 @@ window.defaultProject = {
             "id": "obj-hero-run",
             "type": "character",
             "refId": "ch-hero",
-            "label": "Hero sprinting",
+            "label": "Hero",
             "position": { "x": -1.5, "y": 0, "z": 0.5 },
             "rotation": { "x": 0, "y": 20, "z": 0 },
             "scale": { "x": 1, "y": 1, "z": 1 },
@@ -171,9 +177,9 @@ window.defaultProject = {
             "id": "obj-enemy-run",
             "type": "character",
             "refId": "ch-enemy",
-            "label": "Enemy fleeing",
+            "label": "Enemy",
             "position": { "x": 1.5, "y": 0, "z": -1.2 },
-            "rotation": { "x": 0, "y": -20, "z": 0 },
+            "rotation": { "x": 0, "y": 160, "z": 0 },
             "scale": { "x": 1, "y": 1, "z": 1 },
             "layer": 1,
             "poseHint": { "facing": "away", "action": "escape" }
@@ -203,21 +209,23 @@ window.defaultProject = {
     },
     {
       "id": "scene-3",
-      "name": "Aftermath vigil",
-      "description": "Quiet sunrise moment as the hero keeps watch over the sleeping city.",
+      "name": "夜明け",
+      "description": "まだ眠っている街に朝日が差す。主人公はひとりで街を見下ろす。",
       "focusNodeId": "ev-8",
       "narrativeGraph": {
         "nodes": [
           {
             "id": "ev-7",
+            "tags": ["dawn", "rain clearing"],
             "type": "Event",
-            "label": "Rain eases over the city",
+            "label": "雨が弱まる",
             "compositionPreset": "overhead_crowd"
           },
           {
             "id": "ev-8",
+            "tags": ["quiet sunrise"],
             "type": "Event",
-            "label": "Hero watches sunrise alone",
+            "label": "朝日を眺める",
             "compositionPreset": "hero_walkaway"
           }
         ],

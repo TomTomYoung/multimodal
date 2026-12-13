@@ -12,22 +12,11 @@ A web-based toolkit that connects **narrative structure**, **scene geometry**, a
 
 ## Quick Start
 
-1. **Open the application**
-   ```
-   Simply open `index.html` in a modern web browser (Chrome, Firefox, Edge)
-   No build process required!
-   ```
+Open index.html in a modern browser. Keep editor.css and all JavaScript files beside it. There is no build step or server.
 
-2. **Explore the interface**
-   - **Left Panel**: Scene information and camera presets
-   - Use the **Scene selector** to swap between rooftop duel, alley pursuit, and aftermath vigil demos
-   - **Center Canvas**: Interactive geometry editor (drag characters to move them)
-   - **Right Panel**: Generated prompt and tags
+Drag the numbered actors, camera C and target + on the floor plan. The camera view, framing warnings and English prompt update as you move them. Use 複製 for an alternate shot, JSONを保存 to keep a project across reloads, and JSONを開く to resume. PNG保存 exports a clean frame without the composition guides.
 
-3. **Try it out**
-   - Click on characters in the canvas to drag them around
-   - Use the camera preset buttons (Overhead/Eye Level) to change perspective
-   - Click "Update Prompt" to regenerate the image prompt based on current layout
+See [usage and tests in Japanese](QUICKSTART.md).
 
 ## How It Works
 
@@ -57,30 +46,6 @@ Narrative Graph → Geometry Composition → Image Prompt
    - `geometry-board.js` → canvas management and visualization
    - `main.js` → application integration
 
-## File Structure
-
-```
-multimodal-designer/
-├── index.html              # Main HTML with UI layout
-├── project-data.js         # Sample project JSON
-├── geometry-adapter.js     # Canvas ↔ Geometry conversion
-├── prompt-core.js          # Prompt generation logic
-├── narrative-geometry.js   # Composition presets
-├── geometry-board.js       # Canvas management
-└── main.js                 # Application initialization
-```
-
-## Example Output
-
-With the default scene (rooftop confrontation), the system generates prompts like:
-
-```
-a late teens female, with blue short hair, wearing school uniform, 
-holding a katana, drawing a sword, hero on the left, enemy on the right, 
-face-to-face confrontation, eye-level shot, medium shot, standard lens, 
-night city, neon lights, light rain, urban fantasy atmosphere
-```
-
 ## Customization
 
 ### Modifying Project Data
@@ -102,15 +67,6 @@ function makeCustomGeometry(scene, project) {
   };
 }
 ```
-
-## Future Enhancements
-
-- [x] Multiple scene support
-- [ ] Narrative graph visual editor
-- [ ] More sophisticated camera projection
-- [ ] Export/import project files
-- [ ] 3D preview with Three.js
-- [ ] Composition guide overlays (rule of thirds, golden ratio)
 
 ## Technical Details
 
