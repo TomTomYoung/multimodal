@@ -1,135 +1,21 @@
-# クイックスタートガイド
+# シーン設計室
 
-## 📥 ステップ1: ファイルをダウンロード
+リポジトリを展開し、index.html を開きます。editor.css と6つの JavaScript ファイルは同じフォルダに置いてください。作業はブラウザ内で完結します。
 
-以下の7つのファイルをすべて同じフォルダにダウンロードしてください：
+## 反対側から見た構図を比べる
 
-1. index.html
-2. project-data.js
-3. geometry-adapter.js
-4. prompt-core.js
-5. narrative-geometry.js
-6. geometry-board.js
-7. main.js
+「屋上の対峙」で「複製」を押し、別案の名前を入力します。「反対側」を押すと、同じ配置でも人物の左右や見える面が変わります。元のシーンを選ぶと最初の配置を確認できます。
 
-## 📂 ステップ2: フォルダ構成を確認
+配置図では番号が人物、C がカメラ、＋ が注視点です。短い線が人物の正面です。ドラッグで X と Z を変えられます。重なった対象や高さ Y は「位置と向き」で選んで数値を入力します。「全体を表示」で配置図の表示範囲を合わせます。
 
-```
-multimodal-designer/
-├── index.html              ← これをダブルクリック！
-├── project-data.js
-├── geometry-adapter.js
-├── prompt-core.js
-├── narrative-geometry.js
-├── geometry-board.js
-└── main.js
-```
+「出来事」は物語のノードです。プリセットのある出来事に切り替えるとカメラ、人物、補助線の配置が置き換わります。「元に戻す」で直前の配置に戻せます。人物の外見と世界設定は全シーン共通です。夜や朝といった個別の条件は出来事ごとの背景欄に入力します。
 
-## 🚀 ステップ3: 起動
+## 出力と制約
 
-`index.html` をダブルクリックするだけ！
-（またはブラウザにドラッグ&ドロップ）
+プレビューは16対9の簡易人体モデルです。透視投影では縦画角、平行投影では縦幅6単位を使います。人物は足元の位置と Y 軸回転、縮尺、動作の一部を表示します。服や背景の描き込み、物体同士の遮蔽判定、画像生成は行いません。人物の関節を囲む範囲から画面外を判定します。PNG保存では補助線を外します。
 
-## 🎮 ステップ4: 基本操作
+「JSONを保存」で全シーンと人物・世界・プロンプトを保管します。再読み込みすると作例に戻ります。編集中の JSON を「JSONを開く」で読み込むと最初のシーンから再開します。入力内容を外部サービスに送信する処理はありません。
 
-### 初回起動時の画面
+## テスト
 
-- **左パネル**: シーン「Rooftop showdown」の情報
-- **中央**: 青い円（ヒーロー）と赤い円（敵）が表示されています
-- **右パネル**: 自動生成されたプロンプトが表示されています
-
-### やってみよう！
-
-#### 1️⃣ キャラクターを動かす
-
-```
-1. 中央キャンバスの青い円をクリック
-2. そのままドラッグして移動
-3. 右パネルの「🔄 Update Prompt」をクリック
-4. プロンプトが更新されます！
-```
-
-#### 2️⃣ カメラアングルを変える
-
-```
-左パネルの「Overhead」または「Eye Level」をクリック
-→ カメラ視点が変わります
-→ 自動的にプロンプトも更新されます
-```
-
-#### 3️⃣ 物語プリセットを試す
-
-```
-左パネルの「Apply Narrative Preset」をクリック
-→ 「face_off」プリセットが適用され、対峙構図になります
-```
-
-## 📊 生成されるプロンプトの見方
-
-右パネルの「Generated Prompt」欄に、以下のような英語プロンプトが表示されます：
-
-```
-a late teens female, with blue short hair, wearing school uniform,
-holding a katana, drawing a sword, hero on the left, enemy on the right,
-face-to-face confrontation, eye-level shot, medium shot, standard lens,
-night city, neon lights, light rain, urban fantasy atmosphere
-```
-
-このプロンプトは：
-- キャラクター情報（青髪の女子高生、刀所持）
-- アクション（刀を抜く）
-- 構図（左にヒーロー、右に敵、対峙）
-- カメラ（目線の高さ、ミディアムショット）
-- 環境（夜の街、ネオン、小雨）
-
-がすべて自動的に組み合わされています！
-
-## 🎯 次のステップ
-
-### カスタマイズしてみる
-
-`project-data.js` をテキストエディタで開いて：
-
-1. **キャラクターの髪色を変える**
-```javascript
-"hairColor": "blue" → "hairColor": "red"
-```
-
-2. **世界観を変える**
-```javascript
-"visualAtmosphereTags": ["night city", "neon lights", "light rain"]
-↓
-"visualAtmosphereTags": ["sunset", "desert", "sandstorm"]
-```
-
-3. ファイルを保存して、ブラウザをリロード（F5）
-
-## ❓ トラブルシューティング
-
-### 画面が真っ白
-- すべてのJSファイルが同じフォルダにあるか確認
-- ブラウザのコンソール（F12）でエラーを確認
-
-### キャラクターが動かない
-- ブラウザをリロード（F5）
-- 別のブラウザで試す（Chrome推奨）
-
-### プロンプトが更新されない
-- 「Update Prompt」ボタンをクリックしているか確認
-- キャラクターを少し動かしてから再度クリック
-
-## 🎓 さらに学ぶ
-
-- `README_JP.md` - 詳しい使い方
-- `SPEC.md` - 技術仕様書
-- プロジェクトファイル内の設計ドキュメント
-
-## 💡 Tips
-
-- キャラクターの向きを示す線は、`rotation.y` の値で決まります
-- カメラの高さ（eye.y）を変えると俯瞰/煽りが変わります
-- プロンプトはコピー＆ペーストしてStable DiffusionやMidjourneyで使えます
-
----
-
-楽しんでください！ 🎨
+Node.js で `node --test tests/geometry.test.js` を実行します。ブラウザ操作の検証は Python で `pip install playwright` と `playwright install chromium` を済ませ、`python tests/browser.py` を実行します。

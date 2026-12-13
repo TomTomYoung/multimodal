@@ -2,8 +2,8 @@
 // Generate geometry layouts from narrative presets
 
 function resolveHeroAndEnemy(scene, project) {
-  const hero = project.characters.find(c => c.role === "protagonist");
-  const enemy = project.characters.find(c => c.role === "antagonist");
+  const hero = project.characters.find(c => c.role === "protagonist") || project.characters[0];
+  const enemy = project.characters.find(c => c.role === "antagonist" && c !== hero) || project.characters.find(c => c !== hero);
 
   const heroObj = {
     id: "obj-hero",
@@ -40,8 +40,8 @@ function makeFaceOffGeometry(scene, project) {
   const camera = {
     id: "cam-faceoff",
     projection: "perspective",
-    eye: { x: 0, y: 3, z: 6 },
-    target: { x: 0, y: 0, z: 0 },
+    eye: { x: 0, y: 2.6, z: 5 },
+    target: { x: 0, y: 0.9, z: 0 },
     up: { x: 0, y: 1, z: 0 },
     fovDeg: 45
   };
@@ -83,9 +83,9 @@ function makeOverheadCrowdGeometry(scene, project) {
   const camera = {
     id: "cam-overhead",
     projection: "perspective",
-    eye: { x: 0, y: 15, z: 0.1 },
+    eye: { x: 0, y: 9, z: 0 },
     target: { x: 0, y: 0, z: 0 },
-    up: { x: 0, y: 0, z: 1 },
+    up: { x: 0, y: 0, z: -1 },
     fovDeg: 60
   };
 
@@ -97,11 +97,11 @@ function makeOverheadCrowdGeometry(scene, project) {
       id: "crowd-" + i,
       type: "character",
       refId: null,
-      label: "npc",
+      label: "Extra " + (i + 1),
       position: {
-        x: (Math.random() - 0.5) * 6,
+        x: ((i % 5) - 2) * 1.6 + (i >= 5 ? 0.35 : 0),
         y: 0,
-        z: (Math.random() - 0.5) * 6
+        z: i < 5 ? -1 : 1
       },
       rotation: { x: 0, y: 0, z: 0 },
       scale: { x: 1, y: 1, z: 1 },
